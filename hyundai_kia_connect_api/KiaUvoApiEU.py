@@ -8,6 +8,7 @@ import datetime as dt
 import logging
 import uuid
 import re
+import os
 from urllib.parse import parse_qs, urlparse
 
 import requests
@@ -125,10 +126,21 @@ class KiaUvoApiEU(ApiImplType1):
             self.LOGIN_FORM_HOST = "accounts-eu.genesis.com"
             self.PUSH_TYPE = "GCM"
 
-        self.BASE_URL: str = self.BASE_DOMAIN + ":" + str(self.PORT)
-        self.USER_API_URL: str = "https://" + self.BASE_URL + "/api/v1/user/"
-        self.SPA_API_URL: str = "https://" + self.BASE_URL + "/api/v1/spa/"
-        self.SPA_API_URL_V2: str = "https://" + self.BASE_URL + "/api/v2/spa/"
+        # Allow override via environment variable for mock server testing
+        mock_base_url = os.getenv('BLUELINK_MOCK_BASE_URL')
+        if mock_base_url:
+            _LOGGER.info(f"Using mock server: {mock_base_url}")
+            self.BASE_URL: str = mock_base_url.replace('https://', '').replace('http://', '')
+            # Determine protocol from mock URL
+            protocol = "https://" if mock_base_url.startswith("https://") else "http://"
+            self.USER_API_URL: str = protocol + self.BASE_URL + "/api/v1/user/"
+            self.SPA_API_URL: str = protocol + self.BASE_URL + "/api/v1/spa/"
+            self.SPA_API_URL_V2: str = protocol + self.BASE_URL + "/api/v2/spa/"
+        else:
+            self.BASE_URL: str = self.BASE_DOMAIN + ":" + str(self.PORT)
+            self.USER_API_URL: str = "https://" + self.BASE_URL + "/api/v1/user/"
+            self.SPA_API_URL: str = "https://" + self.BASE_URL + "/api/v1/spa/"
+            self.SPA_API_URL_V2: str = "https://" + self.BASE_URL + "/api/v2/spa/"
 
         self.CLIENT_ID: str = self.CCSP_SERVICE_ID
         self.GCM_SENDER_ID = 199360397125
